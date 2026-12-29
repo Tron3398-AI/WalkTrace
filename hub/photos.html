@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WalkTrace · Photo tours</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163635;background:#f4f6f3;font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:1490px;width:95%;margin:auto;padding-bottom:30px}
+a{color:#116658;text-decoration:none;font-weight:650}
+header,.row,nav,.bar,.steps,.pill{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;height:68px;border-bottom:1px solid #cad9d3}
+.brand{font-size:19px;font-weight:740;letter-spacing:-.65px;display:flex;gap:10px;align-items:center}
+.brand svg{width:26px;color:#07735f}button,select{border:1px solid #cddad5;background:white;border-radius:10px;color:inherit;padding:0 14px;font:600 13px -apple-system,system-ui;cursor:pointer;height:39px;max-width:100%}
+button:hover,select:hover{background:#e2eee9}button:disabled{opacity:.5;cursor:auto}button[aria-pressed=true],.primary{background:#045d50;color:white;border-color:transparent}
+.primary:hover{background:#087564}.bar{margin:18px 0;justify-content:space-between}
+h1{font-size:26px;letter-spacing:-.9px;margin:0}small,.muted{color:#56706c;font-size:13px}p{margin:8px 0}
+#view{position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background:#132329;height:clamp(410px,66vh,920px);color:white}
+#world,#raw,#before,#photoshade{position:absolute;inset:0;width:100%;height:100%}#world{touch-action:none;cursor:grab}#world:active{cursor:grabbing}
+#raw{inset:50% auto auto 50%;object-fit:contain;background:#132329}#before{object-fit:cover;clip-path:inset(0 calc(100% - var(--split)) 0 0);pointer-events:none}
+#photoshade{background:linear-gradient(0deg,#041418ac,transparent 24%,transparent 80%,#0414188a);pointer-events:none}
+#edge{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white;pointer-events:none}
+#split{position:absolute;left:3%;bottom:70px;width:94%;accent-color:#82efce;cursor:ew-resize}
+#top,#bottom{position:absolute;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none;align-items:center;gap:12px}
+#top{top:18px}#bottom{bottom:18px}
+.pill,.steps{background:#0a2126e6;border:1px solid #ffffff30;backdrop-filter:blur(10px);padding:9px 14px;border-radius:12px;font-size:13px;font-weight:600}
+.steps{padding:4px;pointer-events:auto;gap:4px}.steps button,.steps select{background:transparent;border:0;color:white;height:34px;padding:0 10px}
+.steps option{color:#153431}.steps button{font-size:21px}.steps button:hover{background:#ffffff25}
+#plan{height:140px;width:172px;background:#0c2529ed;border:1px solid #ffffff40;border-radius:12px;pointer-events:auto;cursor:pointer}
+#empty{position:absolute;inset:0;display:grid;justify-content:center;align-content:center;text-align:center;background:radial-gradient(ellipse at 48% 42%,#20504b,#0c2226);padding:25px}
+#empty h2{font-size:clamp(23px,3vw,36px);margin:0 0 10px;line-height:1.17;letter-spacing:-1.2px}
+#empty p{max-width:520px;color:#d5eee6;font-size:16px}
+#empty svg{width:130px;margin:0 auto 25px}
+#status{font-size:14px;max-width:760px}#number{color:#9be6d2}
+#details{margin:13px 0;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+footer{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #cad9d3;gap:34px;margin-top:21px;padding:18px 0 0}footer p{font-size:13px;color:#476560;line-height:1.55}footer b{font-size:14px}nav{margin-bottom:14px;gap:6px}
+[hidden]{display:none!important}#quality,#compareText{margin:0 0 12px;color:#516d67;font-size:13px}#full{font-size:13px}
+@media(max-width:760px){.brand{font-size:16px}main{width:94%}header{height:56px}#view{height:57vh;min-height:370px}#plan{width:110px;height:90px}#top,#bottom{left:9px;right:9px}.pill{font-size:11px;padding:7px 8px}#plan{position:absolute;right:0;bottom:50px}#details,footer{display:block}footer p{margin:4px 0 14px}select,button{font-size:12px;padding:0 10px}#runs{max-width:62vw}#split{bottom:48px}#empty p{font-size:14px}#empty svg{width:80px}.steps{max-width:100%}#number{font-size:11px}h1{font-size:22px}}
+</style></head><body><main>
+<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m3 9 13-7 13 7-13 7Z M3 9v14l13 7 13-7V9M16 16v14 M10 13l13-7"/></svg>WalkTrace</div><a href="/">← Live dashboard</a></header>
+<div class="bar"><div><h1>Photo tours</h1><small id="counts">Checking this Mac…</small></div><div class="row"><select id="runs" aria-label="Scan date" hidden></select><button class="primary" id="build" hidden>Build tour</button></div></div>
+<nav id="tools" hidden>
+<select id="segment" aria-label="Continuous tracking segment" hidden></select>
+<button id="sphere">360° stops</button><button id="free">Walk</button><button id="model">Dollhouse</button><button id="source">Original photos</button>
+<button id="compare" aria-pressed="false" hidden>Compare old scan</button><select id="old" aria-label="Previous scan angle" hidden></select>
+</nav>
+<p id="quality" class="muted" hidden></p>
+<div id="compareText" hidden>Left shows the earlier tour. Right shows this capture. Pick an earlier view, turn to line up the room, then drag the divider. The walks have separate coordinates.</div>
+<div id="view" style="--split:50%">
+<canvas id="world" aria-label="Tour. Drag to look and use the arrow keys to move."></canvas>
+<img id="raw" alt="Original iPhone capture" hidden>
+<img id="before" alt="Previous scan" hidden><div id="photoshade"></div><div id="edge" hidden></div><input id="split" type="range" min="0" max="100" value="50" aria-label="Compare old and new scans" hidden>
+<div id="top" hidden><div class="pill" id="info"></div><div class="pill" id="number"></div></div>
+<div id="bottom" hidden><div class="steps"><button id="prev" aria-label="Previous">‹</button><select id="stops" aria-label="Viewpoint"></select><button id="next" aria-label="Next">›</button></div><canvas id="plan" width="344" height="280" aria-label="Camera positions"></canvas></div>
+<div id="empty"><svg viewBox="0 0 180 124" fill="none" stroke="#9af1cf" stroke-width="2.5"><ellipse cx="90" cy="62" rx="85" ry="35" stroke-dasharray="6 7"/><ellipse cx="90" cy="62" rx="56" ry="21" opacity=".5"/><rect x="65" y="6" width="50" height="111" rx="11" fill="#113a38"/><path d="M83 14h14 M82 107h16 M76 47v-5h6m16 0h6v5m0 26v5h-6M82 78h-6v-5"/><circle cx="90" cy="60" r="8"/></svg><h2 id="emptyTitle">Start a photo tour on your iPhone</h2><p id="help">Tap Scan a photo tour in WalkTrace. Keep the phone upright, center the first target and pause. Your first saved photo will appear here.</p></div>
+</div>
+<div id="details"><span id="status" role="status">Private to this Mac. No cloud upload.</span><small id="space"></small></div>
+<footer><div><b>1 · Turn in place</b><p>Keep the lens above one spot. Pause at each target. Follow the level, ceiling and floor rings. Red means a weak photo.</p></div><div><b>2 · Walk to another angle</b><p>Move 1–2 m. Look behind chairs and under shelves. The mesh turns green after a second angle. Start another 360° near the doorway.</p></div><div><b>3 · Save and compare</b><p>Save the map and let the photo queue finish. Build the tour here, then select Compare old scan. Track Me stays on the original measurements.</p></div></footer>
+</main><script src="/photos/app.js"></script></body></html>

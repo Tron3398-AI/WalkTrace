@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "WalkTrace",
+    "slug": "walktrace",
+    "version": "0.6.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "ios"
+    ],
+    "ios": {
+      "bundleIdentifier": "app.walktrace.companion",
+      "buildNumber": "30",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connect to your paired WalkTrace computer for encrypted tracking and 3D reconstruction.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSCameraUsageDescription": "Scan your rooms and recognize a saved place on your local network.",
+        "NSMotionUsageDescription": "Measure movement and magnetic readings during a walk or location check."
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan your rooms and recognize a saved place on your local network.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Measure movement and magnetic readings during a walk or location check."
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fafaf7">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src 'none'">
+<title>WalkTrace</title>
+<style>/* CSS */</style></head>
+<body>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#007c70"/><path d="M9 25V11h7v14h5V11h6" stroke="#fff" stroke-width="2.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="11" r="3.3" fill="#c3f796"/></svg>WalkTrace</div>
+<button id="library">My walks</button><button id="new" class="primary">＋ New walk</button></header>
+<input id="localFile" type="file" accept=".walktrace" hidden>
+<section id="localOpen" hidden>
+  <svg width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true">
+    <path d="M8 24 51 3l53 25v42L60 93 8 67Z" fill="#dfefe6"/>
+    <path d="M8 24 51 3l53 25-44 23Z" fill="#c4e3d2"/>
+    <path d="M60 51v42l44-23V28Z" fill="#a2d0c8"/>
+    <path d="M8 24 51 3l53 25-44 23ZM60 51v41M8 24v43l52 25 44-22V28M51 3v41" stroke="#126758" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="m23 64 22-11 17 8 24-13" stroke="#006859" stroke-width="3" stroke-dasharray="4 3"/>
+    <circle cx="85" cy="48" r="7" fill="#1976ee" stroke="white" stroke-width="2.4"/>
+  </svg>
+  <h1>Explore a saved walk</h1>
+  <p>Drop a .walktrace file here or choose one from this Mac.</p>
+  <button class="primary" id="chooseFile">Choose a file</button>
+  <p id="fileError" role="status">Your file stays in this tab. Closing the tab ends the replay.</p>
+</section>
+<main id="desk">
+  <section id="viewport">
+    <div id="scene"></div>
+    <div id="switch"><button data-mode="map" aria-pressed="true">3D map</button><button data-mode="walk" aria-pressed="false">Walk</button><button data-mode="wifi" aria-pressed="false">Wi-Fi</button></div>
+    <button id="reset" title="Reset view" aria-label="Reset view">⌖</button>
+    <div id="tips"></div>
+    <div id="pad" hidden><button data-key="ArrowLeft" aria-label="Turn left">↶</button><button data-key="KeyW" aria-label="Forward">↑</button><button data-key="KeyS" aria-label="Backward">↓</button><button data-key="ArrowRight" aria-label="Turn right">↷</button></div>
+    <div id="legend" hidden></div>
+    <div id="transport"><button id="play" aria-label="Play route">▶</button><div class="track"><div><strong id="where"></strong><span id="clock"></span></div><input type="range" id="scrub" min="0" max="1" value="0" aria-label="Walk position"></div><button id="rate">1×</button></div>
+  </section>
+  <aside>
+    <small id="source"></small><h1 id="name"></h1>
+    <div class="metrics"><div><strong id="distance"></strong>Distance</div><div><strong id="rooms"></strong>Rooms</div><div><strong id="count"></strong>Readings</div></div>
+    <div id="renderStyles" hidden>
+      <div role="group" aria-label="Surface appearance"><button data-style="color">Color</button><button data-style="solid">Solid</button><button data-style="layout">Layout</button></div>
+      <div><button id="showPath">Show path</button><button id="height" aria-pressed="false">Full height</button><button id="nextPose">Next view</button></div>
+    </div>
+    <select id="layer" aria-label="Wi-Fi layer" hidden><option value="dbm">Signal strength · dBm</option><option value="ms">Hub round trip · ms</option><option value="quality">iPhone link quality</option><option value="jitter">Variation · ms</option><option value="loss">Missed probes · %</option></select>
+    <p id="description"></p>
+    <section id="stops"></section>
+    <div class="actions"><button id="find" class="primary">Locate phone</button><button id="more">Tools</button></div>
+    <button class="bare" id="research">Motion research lab ↗</button>
+  </aside>
+</main>
+<section id="rec" hidden>
+  <div class="readout"><small id="recordType"></small><h2 id="status" aria-live="polite"></h2><p id="guide"></p><p id="connection"></p></div>
+  <canvas width="600" height="520" id="minimap"></canvas>
+  <div class="recBottom"><p id="progress"></p><div class="actions" id="tracebuttons">
+    <button id="left">↶ 45°</button><button id="advance">Step</button><button id="right">45° ↷</button></div>
+    <div class="actions"><button id="cancel">Cancel</button><button id="mark">Mark room</button><button class="primary" id="save">Finish</button></div></div>
+</section>
+<dialog id="panel"><form id="form"><div class="dialogHead"><h2 id="subject"></h2><button type="button" id="close" aria-label="Close">×</button></div><div id="fields"></div><div id="footer"><button class="primary" id="submit">Continue</button></div></form></dialog>
+<div id="alert" role="status" hidden></div>
+<script>/* JS */</script>
+</body></html>

@@ -1,0 +1,602 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WalkTrace · Live map</title>
+<style>
+  body {
+    margin: 0;
+    background: #f4f7f4;
+    color: #173833;
+    font: 16px system-ui;
+  }
+  main {
+    max-width: 960px;
+    margin: auto;
+    padding: 4vh 20px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h1 {
+    font-size: 23px;
+    letter-spacing: -0.8px;
+  }
+  span {
+    padding: 9px 16px;
+    border-radius: 26px;
+    background: #dde7e5;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  span.live {
+    background: #b8efdc;
+    color: #00634f;
+  }
+  button,select{font:600 14px system-ui;border:none;color:#214b43;background:#e2ede7;padding:10px 15px;border-radius:12px;cursor:pointer}
+  button[aria-pressed="true"]{background:#007765;color:white}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  iframe{border:0;display:block;width:100%;height:58vh;border-radius:20px}
+  [hidden]{display:none!important}
+  canvas {
+    width: 100%;
+    background: white;
+    border-radius: 20px;
+    border: 1px solid #dce5de;
+  }
+  p {
+    font-size: 15px;
+    color: #38554f;
+  }
+  #connect {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    padding: 20px 28px 20px 12px;
+    border-radius: 20px;
+    background: white;
+    border: 1px solid #cbded8;
+    margin: 6px 0 18px;
+  }
+  #connect[hidden],
+  #connect:not(:has(svg)) {
+    display: none;
+  }
+  #connect svg {
+    width: clamp(200px, 27vw, 245px);
+    flex: none;
+  }
+  #connect h2 {
+    letter-spacing: -0.8px;
+    margin: 0 0 10px;
+  }
+  #connect p {
+    margin: 8px 0;
+    line-height: 1.5;
+  }
+  a {
+    color: #00695c;
+    font-weight: 600;
+  }
+  #tools { margin: 0 0 16px; }
+  #connect .privacy { font-size: 13px; color: #58746f; }
+  #walk {display:grid;grid-template-columns:1fr 1.25fr 1.3fr;gap:1px;border:1px solid #cfded9;
+    background:#dce6df;border-radius:15px;overflow:hidden;font-variant-numeric:tabular-nums}
+  #walk>div,#walk button{padding:12px 16px;background:#fff;min-width:0}
+  #walk button{text-align:left;border-radius:0;color:#16473f;outline-offset:-3px}
+  #walk button:disabled{cursor:default}
+  #walk button:enabled{background:#e7f5ef}
+  #walk button:enabled:hover{background:#d4ece1}
+  #walk button:enabled small::after{content:" ↗"}
+  #walk small{display:block;color:#53746c;font-size:12px;font-weight:500;margin-bottom:4px;line-height:1.4}
+  #walk b{display:block;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+  @media(max-width:700px){
+    #walk{grid-template-columns:1fr 1fr}
+    #walk>div,#walk button{padding:9px 11px}
+    #walk>div:last-child{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+    #walk>div:last-child small{margin:0;flex-shrink:0}
+    iframe{height:49vh}
+  }
+  #compare{margin:10px 0 14px}
+  #compare summary{cursor:pointer;color:#075b52;font-size:14px;font-weight:650}
+  #compare p{margin:8px 0;color:#4e6d66;font-size:13px}
+  #byRoom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px}
+  #byRoom button{display:grid;gap:6px;padding:12px 14px;text-align:left;color:#184137;background:white;border-radius:12px;border:1px solid #d6e4dd}
+  #byRoom button:enabled:hover,#byRoom button[aria-pressed=true]{border-color:#167663;background:#e0f1ea}
+  #byRoom button:disabled{cursor:default}
+  #byRoom b{display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:15px;overflow-wrap:anywhere}
+  #byRoom strong{font-size:13px;white-space:nowrap;font-weight:550;color:#2c5c51}
+  #byRoom small{font-weight:450;color:#42635b;font-size:13px}
+  #byRoom i{display:flex;border-radius:4px;height:7px;overflow:hidden;background:#dce5e1}
+  #byRoom{max-height:27vh;overflow-y:auto}
+  #exports{margin:16px 0 0}
+  #mapArea canvas{display:block;box-sizing:border-box}
+  @media(min-width:880px){
+    #mapArea:has(#compare[open]:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) 318px;align-items:start;gap:20px}
+    #compare[open]:not([hidden]){grid-column:2;grid-row:1;margin:0}
+    #mapArea canvas{grid-column:1;grid-row:1}
+    #byRoom{grid-template-columns:minmax(0,1fr);max-height:clamp(227px,calc(62.5vw - 312px),333px)}
+    #compare summary{font-size:16px;padding-top:2px}
+    #compare p{line-height:1.4;margin:6px 0 12px}
+    main:has(#compare:not([hidden])){padding-top:12px}
+    main:has(#compare:not([hidden])) #meter{font-size:15px;margin:0 0 12px}
+    main:has(#compare:not([hidden])) h1{margin:8px 0 12px}
+  }
+  #spots {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  #spots button {font-variant-numeric:tabular-nums}
+  #spot {color:#214b43;font-size:14px}
+  #legend {margin:8px 0}
+  #save {
+    float: right;
+  }
+  #meter {
+    font-size: 20px;
+    font-weight: 600;
+    color: #174f47;
+    margin: 8px 0 20px;
+  }
+  @media (max-width: 640px) {
+    #connect {
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 19px;
+    }
+  }
+</style>
+<main data-stage="STAGE_ID">
+  <header>
+    <h1>WalkTrace · Live map</h1>
+    <!--PHOTO_TOURS-->
+    <span>Waiting</span>
+  </header>
+  <section
+    id="setup"
+    hidden
+    style="padding: 22px; background: white; border-radius: 14px; margin-bottom: 16px"
+  >
+    <h2 id="setupTitle">Getting WalkTrace ready</h2>
+    <p id="setupText" role="status"></p>
+    <!--LOGIN-->
+  </section>
+  <section id="ready" hidden style="padding: 22px; background: white; border-radius: 14px; margin-bottom: 16px">
+    <h2>Ready to scan</h2>
+    <p>On your iPhone, tap <strong>Scan a room</strong>. Allow camera access and turn slowly near the middle of the room. Watch the measured surfaces appear here.</p>
+    <p>Use <strong>Create room</strong> to name the scan or <strong>Pin corners</strong> for a manual outline. Walk through a doorway, tap <strong>Next room</strong> and keep scanning. Tap <strong>Save map</strong> when done. To revisit a scan with the camera off, open it on the iPhone and choose <strong>View on Mac</strong>.</p>
+  </section>
+  <section id="connect">
+    <!--QR-->
+    <div>
+      <h2>Connect your iPhone</h2>
+      <div id="expo"><p>
+        1. Install
+        <a href="https://apps.apple.com/app/expo-go/id982107779" target="_blank" rel="noreferrer"
+          >Expo Go</a
+        >
+        and sign in with the same Expo account as the Mac. Join this Mac’s Wi-Fi.
+      </p>
+      <p>
+        2. Scan this code with Camera and open Expo Go. Allow local network access. If WalkTrace asks to
+        pair, scan the same code again inside the app.
+      </p>
+      </div><p id="native" hidden>1. Join this Mac’s Wi-Fi and open WalkTrace.<br>2. Choose Scan the Mac QR and scan this code.</p>
+      <p>
+        3. Tap <strong>Map my home</strong>. Allow Camera and Motion &amp; Fitness. Walk slowly and pause at landmarks until green dots appear. Use <strong>Name room</strong> as you enter each room. <span id="trace" style="font:inherit;background:none;padding:0;color:inherit">For walls, choose <strong>Trace a room</strong> and turn in place.</span>
+      </p>
+      <p>4. Tap <strong>Save map</strong>. Go back to a different spot, tap <strong>Track me</strong> and hold still facing a familiar view.</p>
+      <p class="privacy">Keep the code private. The iPhone sends encrypted camera views to this Mac for matching. Maps can contain recognizable camera textures.</p>
+    </div>
+  </section>
+  <div id="meter" role="status" hidden></div>
+  <div id="tools" hidden>
+    <section id="walk" hidden aria-label="Live walkthrough">
+      <div><small id="position"></small><b id="area"></b></div>
+      <button id="here" disabled><small>Wi-Fi at this spot</small><b id="signal"></b></button>
+      <div><small>Scan guide</small><b id="guide"></b></div>
+    </section>
+    <nav><button data-tab="map" aria-pressed="true">Floor plan</button><button data-tab="3d">Live 3D</button><button data-tab="wifi">Wi-Fi</button>
+    <select aria-label="Wi-Fi metric" hidden><option value="ms">Delay to hub</option><option value="jitter">Variation</option><option value="loss">Missed probes</option><option value="quality">iPhone link quality</option><option value="dbm">Signal strength</option></select></nav>
+    <p id="legend" hidden></p>
+    <div id="spots" hidden>
+      <button id="worst"></button><button id="best"></button><button id="clear">Clear</button>
+      <div id="spot" role="status"></div>
+    </div>
+  </div>
+  <iframe title="Live 3D model" hidden></iframe>
+  <div id="mapArea">
+    <details id="compare" open hidden>
+      <summary>Compare rooms</summary>
+      <p>Each measured spot counts once. Select a room to highlight its worst reading.</p>
+      <div id="byRoom"></div>
+    </details>
+    <canvas width="1440" height="900" aria-label="Walk path, saved views and current estimate"></canvas>
+  </div>
+  <div id="exports" hidden>
+    <a href="/map" target="_blank" rel="noopener">Open 3D replay ↗</a> <a id="save" href="/walk">Save .walktrace</a>
+  </div>
+  <p><output></output></p>
+  <a href="/replay" target="_blank" rel="noopener">Open a .walktrace file ↗</a>
+</main>
+<script>
+  /* HEAT */
+  const ctx = document.querySelector('canvas').getContext('2d')
+  const statusEl = document.querySelector('span'),
+    caption = document.querySelector('output')
+  const initial = document.querySelector('main').dataset.stage
+  document.querySelector('#native').hidden=initial!=='installed'
+  document.querySelector('#expo').hidden=initial==='installed'
+  if(initial==='installed')document.querySelector('#trace').parentElement.textContent='3. Tap Scan a room. Turn slowly in place or pin corners. After walking through a doorway, tap Next room.'
+  let tab='map',current,loaded=false,revision=-1,pending=null
+  if(initial==='installed'){
+    tab='3d'
+    for(const button of document.querySelectorAll('button[data-tab]'))button.setAttribute('aria-pressed',button.dataset.tab===tab)
+  }
+  const frame=document.querySelector('iframe'),layer=document.querySelector('select'),legend=document.querySelector('#legend')
+  const updates=Heat.sceneUpdates()
+  frame.onload=()=>{loaded=true;revision=-1;updates.clear()}
+  for(const b of document.querySelectorAll('button[data-tab]'))b.onclick=()=>{
+    tab=b.dataset.tab
+    for(const c of document.querySelectorAll('button[data-tab]'))c.setAttribute('aria-pressed',c===b)
+    if(current)draw(current)
+  }
+  const item=(id)=>document.getElementById(id)
+  const readout = Heat.scanReadout()
+  let currentCell
+  item('here').onclick = () => {
+    if(!currentCell)return
+    layer.value=currentCell.layer
+    selected=currentCell.key
+    document.querySelector('[data-tab="wifi"]').click()
+  }
+  let selected=null, targets=[]
+  function select(key){
+    selected=key
+    if(current)draw(current)
+  }
+  for(const key of ['best','worst','clear']) item(key).onclick=()=>select(key==='clear'?null:key)
+  layer.onchange=()=>select(null)
+  ctx.canvas.onclick=(event)=>{
+    if(tab!=='wifi')return
+    const x=event.offsetX*ctx.canvas.width/ctx.canvas.clientWidth
+    const z=event.offsetY*ctx.canvas.height/ctx.canvas.clientHeight
+    let hit=null,best=Infinity
+    for(const target of targets){
+      const distance=Math.hypot(x-target.x,z-target.z)
+      if(distance<=target.radius&&distance<best){best=distance;hit=target.key}
+    }
+    select(hit)
+  }
+  let latestRows
+  function compareRooms(map,metric){
+    const panel=item('compare')
+    panel.hidden=!map?.rooms.length
+    const rows=panel.hidden||!panel.open?[]:Heat.roomHeat(map,metric)
+    const key=JSON.stringify(rows)
+    if(key!==latestRows){
+      latestRows=key
+      const buttons=rows.map((row)=>{
+        const b=document.createElement('button')
+        b.disabled=!row.target
+        b.dataset.target=row.target||''
+        b.onclick=()=>select(row.target)
+        const title=document.createElement('b')
+        const value=document.createElement('strong')
+        value.textContent=row.label
+        title.append(row.name,value)
+        const bar=document.createElement('i')
+        bar.setAttribute('aria-hidden','true')
+        for(const {count,color} of row.counts){
+          const band=document.createElement('i')
+          band.style.cssText='border-radius:0;flex:'+count+';background:'+color
+          bar.append(band)
+        }
+        const detail=document.createElement('small')
+        detail.textContent=row.detail
+        b.append(title,bar,detail)
+        return b
+      })
+      item('byRoom').replaceChildren(...buttons)
+    }
+    for(const b of item('byRoom').children)b.setAttribute('aria-pressed',b.dataset.target===selected)
+  }
+  item('compare').ontoggle=()=>{if(current)draw(current)}
+  function clearModel(){
+    pending?.abort()
+    pending=null
+    revision=-1
+    loaded=false
+    frame.removeAttribute('src')
+  }
+  function present(d,tiles=[],reset=false){
+    const marker=d.live&&d.points.at(-1)?.active!==false?d.points.at(-1):null
+    const complete=d.context.preview&&d.surfaces===d.context.expected
+    if(reset)updates.clear()
+    const next=updates.next({...d.context,rooms:d.rooms,marker,static:!d.live||!!complete},tiles.length>0)
+    if(!next)return
+    frame.contentWindow.postMessage({type:'walktrace',model:{...next,tiles,reset}},location.origin)
+  }
+  async function model(d){
+    if(!frame.hasAttribute('src')){loaded=false;frame.src='/scene';return}
+    if(!loaded)return
+    // Always post the latest pose, even while the worker is preparing surfaces.
+    // Never replay the pose that started an earlier geometry request.
+    if(revision>=0||pending)present(d)
+    if(pending||revision===d.version)return
+    const request=new AbortController()
+    pending=request
+    const timeout=setTimeout(()=>request.abort(),5000)
+    try{
+      const url=revision<0?'/geometry':'/geometry?since='+revision
+      const headers=d.displayId===undefined?{}:{'X-WalkTrace-Display-Id':String(d.displayId)}
+      headers['X-WalkTrace-Preview']='enhanced'
+      const response=await fetch(url,{signal:request.signal,headers})
+      if(!response.ok)return
+      const payload=await response.json()
+      if(request!==pending||!current?.context||(!payload.tiles&&!payload.changes))return
+      const tiles=payload.changes||payload.tiles.map((cloud,index)=>({index,cloud,overlay:payload.overlays?.[index]})).filter(t=>t.cloud)
+      present(current,tiles,!!payload.tiles)
+      revision=payload.version
+    }catch{
+      // Keep the existing mesh and retry from its last successful revision.
+    }finally{
+      clearTimeout(timeout)
+      if(request===pending)pending=null
+    }
+  }
+  function draw(data){
+    if(current && current.displayId!==data.displayId){
+      clearModel()
+      readout({points:[]})
+      selected=null
+    }
+    current=data
+    const {live,points,rooms=[],stage,context}=data
+    if ((data.boot && data.boot !== 'BOOT_ID') || (stage && initial !== stage)) {
+      location.reload()
+      return
+    }
+    const configuring = stage && stage !== 'native' && stage!=='installed' && stage !== 'ready'
+    document.querySelector('#setup').hidden = !configuring
+    if (configuring) {
+      document.querySelector('#setupTitle').textContent =
+        stage === 'login'
+          ? 'Finish Expo sign-in'
+          : stage === 'failed'
+            ? 'Expo could not start'
+            : 'Preparing your iPhone launch'
+      document.querySelector('#setupText').textContent =
+        stage === 'login'
+          ? 'Complete Expo sign-in on the Mac and use the same account on your iPhone. The QR will appear here automatically.'
+          : stage === 'failed'
+            ? 'Check the hub terminal and restart after signing in.'
+            : 'Checking the Expo account and preparing WalkTrace…'
+    }
+    const p = points.at(-1)
+    const active=!!(p||context)
+    const views=context?.views||[],path=context?.path||points
+    const preview=!!context?.preview
+    const restoring=context?.surfaceCount>data.surfaces
+    const syncing=restoring || (preview && data.surfaces!==context.expected)
+    document.querySelector('[data-tab="3d"]').textContent=preview?'3D model':'Live 3D'
+    item('exports').hidden=!active||syncing
+    for(const a of document.querySelectorAll('#exports a'))a.hidden=syncing
+    const lookup=context?.lookup
+    const ref=views[context?.match]
+    const meter = document.querySelector('#meter')
+    const hints={
+      boundary:'Estimate crosses a mapped wall · face a doorway or another landmark',
+      checking:'Possible match · hold still for a second view',
+      'low-detail':'Face a doorway or furniture in good light',
+      ambiguous:'Include a doorway and nearby furniture in the same view',
+      unfamiliar:'No match yet · face a view you saved',
+      expired:'Refreshing the saved map…',
+      camera:'Waiting for a camera view',
+      depth:'Waiting for LiDAR · hold still facing nearby furniture',
+      offline:'Camera connection interrupted',
+      slow:'Waiting for a fresh view'
+    }
+    meter.hidden=!active
+    meter.textContent=!live?'Sharing stopped · map clears in 30 seconds':
+      preview?syncing?'Receiving saved map · '+data.surfaces+' of '+context.expected+' surfaces':
+        'Saved map · '+rooms.length+(rooms.length===1?' room':' rooms')+' · '+data.surfaces+' surfaces · '+(context.cells||[]).length+' Wi-Fi cells':
+      lookup?ref?(context.matchLabel||(ref.zone?'Near '+context.names[ref.zone]:'Saved spot '+(context.match+1)))+' · X '+p.x.toFixed(1)+' m · Z '+p.z.toFixed(1)+' m · '+(context.aligned?'Depth estimate':'Closest saved view'):
+        (context.guess?'Likely near '+context.names[context.guess]+' · ':'')+
+        (Heat.turnHint(context.turn,context.tiltBy)||hints[context.reason]||'Finding your spot · stand still and face a familiar view'):
+      context?.model==='depth'||context?.model==='camera'?
+        (context.model==='depth'?'LiDAR':'Waiting for depth')+' · '+(context.faces||0).toLocaleString()+' mesh faces · '+
+        (data.surfaces||0)+(data.surfaces===1?' surface · ':' surfaces · ')+views.length+' views · '+
+        (context.corners?context.corners+' corners':context.progress?context.progress+'% around':rooms.length+' rooms'):
+      Number.isInteger(p?.steps)?p.steps+' steps · '+views.length+' views · '+
+        (!p.active?'Waiting for motion':p.scanning?'Tracing a room':hints[context?.reason]||'Learning your home'):'Live position'
+    if(live&&restoring)meter.textContent+=' · Restoring 3D '+data.surfaces+' of '+context.surfaceCount
+    const ready=data.paired && stage==='installed' && !live
+    document.querySelector('#connect').hidden=(active&&live)||ready
+    document.querySelector('#ready').hidden=!ready
+    document.querySelector('#tools').hidden=!active
+    const walk = readout(data)
+    item('walk').hidden = !walk
+    currentCell = walk?.cell
+    item('here').disabled = !currentCell
+    item('signal').textContent = currentCell?.text || (walk?'No measurement here':'')
+    for(const field of ['position','area','guide'])item(field).textContent=walk?.[field] || ''
+    const show3d=active&&tab==='3d'&&!!context, heat=active&&tab==='wifi'
+    document.querySelector('canvas').hidden=!active||show3d
+    frame.hidden=!show3d
+    if(show3d)model(data)
+    if(!active&&frame.hasAttribute('src'))clearModel()
+    legend.hidden=layer.hidden=!heat
+    const metric=layer.value,cells=context?.cells||[]
+    if(!active)selected=null
+    compareRooms(heat?{...context,rooms}:null,metric)
+    const {values,best,worst,point,varies}=Heat.inspectHeat(heat?cells:[],metric,selected)
+    legend.textContent=values.length?Heat.legends[metric]+' · '+values.length+' measured cells':
+      Heat.missing[metric]||'Waiting for measurements…'
+    targets=[]
+    ctx.canvas.style.cursor=values.length?'crosshair':'default'
+    item('spots').hidden=!values.length
+    if(values.length){
+      for(const key of ['worst','best']){
+        const label=!varies?'All spots':key==='best'?'Best':'Worst'
+        item(key).textContent=label+' · '+Heat.cellValue(metric,(key==='best'?best:worst)[metric])
+        item(key).setAttribute('aria-pressed',key===selected)
+      }
+      item('worst').hidden=!varies
+      item('clear').hidden=!point
+      item('spot').textContent=point?Heat.describeCell(point,metric,{...context,rooms}):'Select a spot on the map for its reading.'
+    }else item('spot').textContent=''
+    statusEl.className=live||ready?'live':''
+    statusEl.textContent=preview?'Saved scan':live?lookup?ref?'Matched':'Looking…':'Live':ready?'iPhone paired':active?'Paused':'Waiting'
+    caption.textContent=preview?'Camera off · No live location · Tap Stop sharing on your iPhone to clear this dashboard.':
+      active?
+      (lookup?'Saved route · green dots are camera views':(context?.model==='motion'?'Step estimate · ':'Camera track · ')+rooms.length+' room outlines')+
+      (p&&live&&p.active!==false?' · Blue shows your estimated position':' · No current position'):
+      ready?'The camera stays off until you start mapping or tracking.':configuring?'Waiting for Expo':document.querySelector('#connect svg')?'Waiting for your iPhone…':'Enter the pairing code from the terminal on your phone.'
+    if(show3d||!active)return
+    const all=[...path,...rooms.flat(),...views,...cells,...(p?[p]:[])]
+    function bounds(key){
+      const coords=all.map(p=>p[key])
+      const low=Math.min(...coords),high=Math.max(...coords)
+      return {mid:(low+high)/2,extent:Math.max(2.8,(high-low)/2)}
+    }
+    const bx=bounds('x'),bz=bounds('z')
+    const scale = Math.min(650/bx.extent,390/bz.extent)
+    ctx.clearRect(0, 0, 1440, 900)
+    ctx.save()
+    ctx.translate(720, 450)
+    ctx.strokeStyle = '#e1ebe6'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    const unit = Math.max(1, Math.ceil(28 / scale))
+    for (let i = -28; i <= 28; i++) {
+      const u = i * unit * scale
+      ctx.moveTo(u, -450)
+      ctx.lineTo(u, 450)
+      ctx.moveTo(-720, u)
+      ctx.lineTo(720, u)
+    }
+    ctx.stroke()
+    ctx.fillStyle = '#426356'
+    const textScale=Math.min(4,1440/Math.max(1,ctx.canvas.clientWidth))
+    ctx.font = Math.round(11*textScale)+'px system-ui'
+    ctx.fillText(unit + ' m grid', -686, 412)
+    ctx.translate(-scale*bx.mid,-scale*bz.mid)
+    ctx.save()
+    ctx.font='600 '+Math.round(13*textScale)+'px system-ui'
+    ctx.textAlign='center'
+    rooms.forEach((room, i) => {
+      ctx.beginPath()
+      room.forEach((v, j) =>
+        j ? ctx.lineTo(v.x * scale, v.z * scale) : ctx.moveTo(v.x * scale, v.z * scale),
+      )
+      ctx.closePath()
+      ctx.fillStyle = context?.guess&&context.match<0&&context?.zones[i]===context.guess?'#bee1ff':'#e3efe8bb'
+      ctx.fill()
+      const mean = (k) => (scale * room.reduce((a, v) => a + v[k], 0)) / room.length
+      ctx.fillStyle = '#355d53'
+      ctx.fillText(context?.names?.[context.zones?.[i]]||'Room ' + (i + 1), mean('x'),mean('z')-14*textScale, Math.max(90,scale*2.4))
+    })
+    ctx.strokeStyle = '#527369'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    for(const [a,b] of Heat.wallsFor(rooms,path,context?.doors,context?.doorsResolved)){
+      ctx.moveTo(a.x*scale,a.z*scale)
+      ctx.lineTo(b.x*scale,b.z*scale)
+    }
+    ctx.stroke()
+    ctx.restore()
+    ctx.beginPath()
+    ctx.strokeStyle = '#008a79'
+    ctx.lineWidth = 8
+    ctx.lineJoin = 'round'
+    for (const [i, q] of path.entries()) {
+      if (!i || (q.seg??0) !== (path[i - 1].seg??0)) ctx.moveTo(q.x * scale, q.z * scale)
+      else ctx.lineTo(q.x * scale, q.z * scale)
+    }
+    ctx.stroke()
+    if(heat)for(const p of values){
+      const v=p[metric]
+      const radius=Math.max(10,scale*.29)
+      ctx.fillStyle=Heat.cellColor(metric,v)+'dd'
+      ctx.beginPath()
+      ctx.arc(p.x*scale,p.z*scale,radius,0,2*Math.PI)
+      ctx.fill()
+      targets.push({key:Heat.spotKey(p),x:720+scale*(p.x-bx.mid),z:450+scale*(p.z-bz.mid),radius:radius+9})
+    }
+    if(point){
+      ctx.beginPath()
+      ctx.arc(point.x*scale,point.z*scale,Math.max(27,scale*.37),0,2*Math.PI)
+      ctx.strokeStyle='#ffffff'
+      ctx.lineWidth=12
+      ctx.stroke()
+      ctx.strokeStyle='#102e31'
+      ctx.lineWidth=6
+      ctx.stroke()
+    }
+    const labeled=new Set(context?.zones||[])
+    for(const v of heat?[]:views){
+      const u=v.x*scale,w=v.z*scale
+      ctx.fillStyle='#007465'
+      ctx.strokeStyle='white'
+      ctx.lineWidth=3
+      ctx.beginPath()
+      ctx.arc(u,w,9,0,Math.PI*2)
+      ctx.fill()
+      ctx.stroke()
+      if(v.zone&&!labeled.has(v.zone)){
+        labeled.add(v.zone)
+        const name=context.names[v.zone]
+        const x=Math.min(u+18,scale*bx.mid+690-Math.min(260,ctx.measureText(name).width))
+        ctx.lineWidth=7
+        ctx.strokeText(name,x,w-18,260)
+        ctx.fillText(name,x,w-18,260)
+      }
+    }
+    if (p && live && p.active!==false) {
+      ctx.save()
+      ctx.translate(p.x * scale, p.z * scale)
+      if (Number.isFinite(p.yaw)) {
+        ctx.rotate(p.yaw)
+        ctx.fillStyle = '#146afa44'
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(-28, -52)
+        ctx.lineTo(28, -52)
+        ctx.fill()
+      }
+      ctx.restore()
+      if(lookup){
+        ctx.fillStyle='#177aff26'
+        ctx.beginPath()
+        ctx.arc(p.x*scale,p.z*scale,Math.max(38,1.1*scale),0,Math.PI*2)
+        ctx.fill()
+      }
+      ctx.fillStyle = '#136efa'
+      ctx.beginPath()
+      ctx.arc(p.x * scale, p.z * scale, 17, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+  async function refresh() {
+    try {
+      const headers={'X-WalkTrace-Display':'latest'}
+      if(current?.heatRevision && current.context?.cells)
+        headers['X-WalkTrace-Heat']=String(current.heatRevision)
+      const reply = await fetch('/route', {headers,signal:AbortSignal.timeout(2500)})
+      const data=await reply.json()
+      if(data.context && !data.context.cells && data.heatRevision &&
+          data.heatRevision===current?.heatRevision && data.displayId===current.displayId &&
+          data.boot===current.boot) data.context.cells=current.context.cells
+      draw(data)
+    } catch {
+      draw({ points: [] })
+      statusEl.textContent = 'Hub offline'
+      caption.textContent = 'Start a new session on this computer.'
+    }
+    setTimeout(refresh, current?.live && !current.context?.preview && !document.hidden ? 180 : 450)
+  }
+  refresh()
+</script>
